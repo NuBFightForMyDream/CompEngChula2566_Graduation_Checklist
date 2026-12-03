@@ -45,9 +45,9 @@ html.printing .col {
   padding: 8px 5px 10px;
   gap: 5px;
 }
-html.printing .gened-hint,
-html.printing .gened-item select,
-html.printing .gened-add {
+:is(html.printing, html.exporting) .gened-hint,
+:is(html.printing, html.exporting) .gened-item select,
+:is(html.printing, html.exporting) .gened-add {
   display: none;
 }
 html.printing .gened-item {
@@ -124,17 +124,17 @@ html.printing .tab-panel[data-panel="notices"] {
   display: none !important;
 }
 
-/* สรุปย่อข้างแถว GenEd */
-html.printing .gened-strip {
+/* สรุปย่อข้างแถว GenEd ใช้ทั้งตอนพิมพ์และตอนวาดรูป PNG / PDF (html.exporting ใน exportPng.ts) */
+:is(html.printing, html.exporting) .gened-strip {
   grid-template-columns: minmax(0, 1fr) 380px;
   align-items: start;
   gap: 8px 16px;
 }
-html.printing .gened-main {
+:is(html.printing, html.exporting) .gened-main {
   display: grid;
   gap: 8px;
 }
-html.printing .print-summary {
+:is(html.printing, html.exporting) .print-summary {
   display: grid;
   gap: 6px;
   padding: 8px 10px;
@@ -142,38 +142,38 @@ html.printing .print-summary {
   border-radius: 10px;
   font-size: 10.5px;
 }
-html.printing .ps-title {
+:is(html.printing, html.exporting) .ps-title {
   display: grid;
 }
-html.printing .ps-title b {
+:is(html.printing, html.exporting) .ps-title b {
   font-family: var(--font-display);
   font-size: 13px;
   color: var(--accent);
 }
-html.printing .ps-title span,
-html.printing .ps-stats small {
+:is(html.printing, html.exporting) .ps-title span,
+:is(html.printing, html.exporting) .ps-stats small {
   color: var(--muted);
 }
-html.printing .ps-stats {
+:is(html.printing, html.exporting) .ps-stats {
   display: grid;
   grid-template-columns: repeat(3, auto);
   justify-content: start;
   gap: 16px;
 }
-html.printing .ps-stats span {
+:is(html.printing, html.exporting) .ps-stats span {
   display: grid;
 }
-html.printing .ps-stats b {
+:is(html.printing, html.exporting) .ps-stats b {
   font-family: var(--font-display);
   font-size: 14px;
 }
-html.printing .ps-status {
+:is(html.printing, html.exporting) .ps-status {
   font-weight: 600;
 }
-html.printing .ps-status.done {
+:is(html.printing, html.exporting) .ps-status.done {
   color: var(--ok);
 }
-html.printing .ps-cats {
+:is(html.printing, html.exporting) .ps-cats {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -181,28 +181,50 @@ html.printing .ps-cats {
   grid-template-columns: 1fr 1fr;
   gap: 2px 14px;
 }
-html.printing .ps-cats li {
+:is(html.printing, html.exporting) .ps-cats li {
   display: grid;
   grid-template-columns: 8px minmax(0, 1fr) auto;
   align-items: center;
   gap: 5px;
 }
-html.printing .ps-cats i {
+:is(html.printing, html.exporting) .ps-cats i {
   width: 8px;
   height: 8px;
   border-radius: 2px;
 }
-html.printing .ps-cats span {
+:is(html.printing, html.exporting) .ps-cats span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-html.printing .ps-cats b {
+:is(html.printing, html.exporting) .ps-cats b {
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
-html.printing .ps-cats .done b {
+:is(html.printing, html.exporting) .ps-cats .done b {
   color: var(--ok);
+}
+/* รูปไม่ได้ย่อให้พอดีกระดาษแบบตอนพิมพ์ ตัวอักษรจึงต้องใหญ่กว่า */
+html.exporting .gened-strip {
+  grid-template-columns: minmax(0, 1fr) 470px;
+}
+html.exporting .print-summary {
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+}
+html.exporting .ps-title b {
+  font-size: 16px;
+}
+html.exporting .ps-stats b {
+  font-size: 17px;
+}
+html.exporting .ps-cats i {
+  width: 10px;
+  height: 10px;
+}
+html.exporting .ps-cats li {
+  grid-template-columns: 10px minmax(0, 1fr) auto;
 }
 
 /* หมุนหน้าทวนเข็ม 90° ให้เนื้อหาแนวนอนเต็มกระดาษแนวตั้ง ขอบบนของเนื้อหาอยู่ด้านซ้ายของกระดาษ
