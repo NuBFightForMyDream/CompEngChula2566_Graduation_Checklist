@@ -21,9 +21,22 @@ export function drawText(ctx: CanvasRenderingContext2D, el: Element | null, rel:
   ctx.fillStyle = cs.color;
   ctx.globalAlpha = alpha;
   ctx.textBaseline = "top";
+  const text = el.textContent.trim();
+  if (cs.whiteSpace === "nowrap") {
+    // บรรทัดเดียว ตัดท้ายด้วย … เหมือน text-overflow: ellipsis
+    const chars = Array.from(text);
+    let shown = text;
+    while (chars.length && ctx.measureText(shown).width > r.w + 1) {
+      chars.pop();
+      shown = `${chars.join("").trimEnd()}…`;
+    }
+    ctx.fillText(shown, r.x, r.y + (lh - Number.parseFloat(cs.fontSize)) / 2);
+    ctx.globalAlpha = 1;
+    return;
+  }
   const lines: string[] = [];
   let line = "";
-  for (const word of el.textContent.trim().split(/\s+/)) {
+  for (const word of text.split(/\s+/)) {
     const test = line ? `${line} ${word}` : word;
     if (line && ctx.measureText(test).width > r.w + 1) {
       lines.push(line);
@@ -72,6 +85,36 @@ export async function renderBoard(header: Header, { light = false } = {}) {
     if (scroll) scroll.scrollLeft = at.left;
     window.scrollTo(at.x, at.y);
   }
+}
+
+/** สรุปภาพรวม (PrintSummary) ข้างแถว GenEd: หน่วยกิต GPAX เทอมที่คาดว่าจะจบ สถานะ และแต่ละหมวด */
+function drawSummary(ctx: CanvasRenderingContext2D, summary: Element, rel: Rel) {
+  const r = rel(summary);
+  const cs = getComputedStyle(summary);
+  ctx.strokeStyle = cs.borderTopColor;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, Number.parseFloat(cs.borderTopLeftRadius) || 0);
+  ctx.stroke();
+  for (const swatch of summary.querySelectorAll(".ps-cats i")) {
+    const s = rel(swatch);
+    const bg = getComputedStyle(swatch);
+    // หมวดที่มีหลายกลุ่มเป็นแถบสีแบ่งเท่า ๆ กัน (linear-gradient จาก categorySwatch) วาดเป็นช่องสีเรียงกัน
+    const colors = bg.backgroundImage
+      .match(/(?:rgba?|hsla?|color|oklch|oklab)\([^)]*\)/g)
+      ?.filter((c, i, all) => c !== all[i - 1]) ?? [bg.backgroundColor];
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(s.x, s.y, s.w, s.h, 2);
+    ctx.clip();
+    colors.forEach((c, i) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(s.x + (s.w * i) / colors.length, s.y, s.w / colors.length, s.h);
+    });
+    ctx.restore();
+  }
+  const texts = ".ps-title > *, .ps-stats small, .ps-stats b, .ps-status, .ps-cats span, .ps-cats b";
+  for (const el of summary.querySelectorAll(texts)) drawText(ctx, el, rel, 1);
 }
 
 function drawBoard({ title, subtitle }: Header) {
@@ -131,6 +174,8 @@ function drawBoard({ title, subtitle }: Header) {
     ctx.fillRect(r.x, r.y, r.w, 1);
     for (const el of strip.querySelectorAll(".gened-head b, .gened-head .gened-count")) drawText(ctx, el, rel, 1);
   }
+  const summary = board.querySelector(".print-summary");
+  if (summary) drawSummary(ctx, summary, rel);
   ctx.restore();
 
   for (const e of board.querySelectorAll("path.edge")) {
