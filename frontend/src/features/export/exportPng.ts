@@ -1,6 +1,7 @@
 // บันทึกรูป PNG: วาดตาราง roadmap ลง canvas จากตำแหน่งจริงบนหน้าจอ
 
 import { type Grade, PASSING } from "@cp/core";
+import { requestEdgeRedraw } from "../board/useEdges.ts";
 import { download } from "./download.ts";
 
 export interface Header {
@@ -43,9 +44,37 @@ export async function exportPng({ fileName, ...header }: Header & { fileName: st
   download(blob, fileName);
 }
 
-/** วาดหัวเรื่องและตาราง รวมแถว GenEd ลง canvas ขนาด 2 เท่าของหน้าจอ */
-export async function renderBoard({ title, subtitle }: Header) {
+/**
+ * วาดหัวเรื่องและตาราง รวมแถว GenEd ลง canvas ขนาด 2 เท่าของหน้าจอ
+ * บนมือถือสลับเป็นเลย์เอาต์แบบจอคอมชั่วคราว (html.exporting ใน board.css) ให้ได้ทุกเทอมแทนแค่ส่วนที่อยู่บนจอ
+ * light: ใช้สีโหมดสว่างเหมือนตอนพิมพ์
+ * สลับแล้ววาดและคืนค่าในงานเดียวกัน เบราว์เซอร์จึงไม่วาดสภาพระหว่างนั้นขึ้นจอ
+ */
+export async function renderBoard(header: Header, { light = false } = {}) {
   await document.fonts.ready;
+  const root = document.documentElement;
+  const scroll = document.querySelector<HTMLElement>('[data-panel="board"] .board-scroll');
+  const theme = root.dataset.theme;
+  const at = { left: scroll?.scrollLeft ?? 0, x: window.scrollX, y: window.scrollY };
+  root.classList.add("exporting");
+  if (light) root.dataset.theme = "light";
+  requestEdgeRedraw();
+  try {
+    return drawBoard(header);
+  } finally {
+    root.classList.remove("exporting");
+    if (light) {
+      if (theme === undefined) delete root.dataset.theme;
+      else root.dataset.theme = theme;
+    }
+    requestEdgeRedraw();
+    // ตารางแคบลงระหว่างวาด เบราว์เซอร์อาจเลื่อนตำแหน่งที่ปัดไว้ จึงคืนตำแหน่งเดิม
+    if (scroll) scroll.scrollLeft = at.left;
+    window.scrollTo(at.x, at.y);
+  }
+}
+
+function drawBoard({ title, subtitle }: Header) {
   const board = document.getElementById("board") as HTMLElement;
   const box = board.getBoundingClientRect();
   const css = getComputedStyle(document.documentElement);
