@@ -60,6 +60,10 @@
         { "id": "2110430",      "code": "2110430", "name": "TIME SERIES MINING", "credits": 3 , "prereq": [] , "offered": ["2"]},
         { "id": "2110475",      "code": "2110475", "name": "VLSI DESIGN", "credits": 3 , "prereq": [] , "offered": ["2"]},
         { "id": "2110481",      "code": "2110481", "name": "WIRELESS COMP NETWORK", "credits": 3 , "prereq": [] , "offered": ["2"]},
+        { "id": "2110508",      "code": "2110508", "name": "AI TOOLS FOR SOFTWARE CONSTRCUT", "credits": 3 , "prereq": [] , "offered": ["2"]},
+        { "id": "2110510",      "code": "2110510", "name": "SOFTWARE SECURITY ENG", "credits": 3 , "prereq": [] , "offered": ["2"]},
+
+
         { "id": "2110511",      "code": "2110511", "name": "GAME PROGRAMMING", "credits": 3 , "prereq": [] , "offered": ["2"]},
         { "id": "2110512",      "code": "2110512", "name": "COMP ANIMATION", "credits": 3 , "prereq": [] , "offered": ["2"]},
         { "id": "2110514",      "code": "2110514", "name": "REALTIME COMP GRAPHICS", "credits": 3 , "prereq": [] , "offered": ["2"]},
