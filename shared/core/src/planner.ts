@@ -1,7 +1,8 @@
 // จัดแผนเทอมที่เหลือแบบ greedy: แต่ละรอบคือเทอมจริง จึงหยิบเฉพาะวิชาที่เปิดเทอมนั้น
 
+import { prereqMet } from "./grades.ts";
 import { chainDepth, type Graph, offeredIn, semAt, semIdx } from "./graph.ts";
-import type { Sem } from "./types.ts";
+import type { Grade, Sem } from "./types.ts";
 
 export interface PlannedTerm {
   sem: Sem;
@@ -16,6 +17,7 @@ export function planRemaining(
   place: Record<string, Sem>,
   maxCredits: number,
   creditsOf: (id: string) => number,
+  grades: Record<string, Grade> = {},
 ): PlannedTerm[] {
   const done = new Set(passed);
   const remaining = new Set([...g.courses.keys()].filter((c) => !done.has(c)));
@@ -26,7 +28,7 @@ export function planRemaining(
 
   while (remaining.size) {
     const sem = semAt(now++);
-    const unlocked = [...remaining].filter((c) => (g.prereqs.get(c) ?? []).every((p) => done.has(p)));
+    const unlocked = [...remaining].filter((c) => (g.prereqs.get(c) ?? []).every((p) => prereqMet(p, done, grades)));
     if (!unlocked.length) break;
     // ลำดับความสำคัญ: เทอมบนกระดาน → สายยาวกว่า → หน่วยกิตมากกว่า
     const ready = unlocked

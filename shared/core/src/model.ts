@@ -1,7 +1,7 @@
 // รวมหลักสูตรกับแผนของผู้ใช้เป็นมุมมองเดียว
 // จุดสำคัญ: ช่องวิชาเลือกที่เลือกวิชาแล้ว จะได้ prereq และ offered ของวิชาที่เลือก ตาม JSON หลักสูตร
 
-import { isGrade, PASSING } from "./grades.ts";
+import { isGrade, PASSING, prereqMet } from "./grades.ts";
 import { buildGraph, findConflicts, type Graph, isSem, isSummer, offeredIn, SEMS, semIdx, topoSort } from "./graph.ts";
 import type {
   Choice,
@@ -65,12 +65,17 @@ export const emptyPlan = (cur: Curriculum): PlanState => ({
   grades: {},
 });
 
-/** เก็บเฉพาะวิชาที่ prereq ผ่านครบ เดินตาม topological order รอบเดียว */
-export function cleanPassed(g: Graph, order: string[], passed: Iterable<string>): Set<string> {
+/** เก็บเฉพาะวิชาที่ prereq ครบ (ผ่านหรือได้ F) เดินตาม topological order รอบเดียว */
+export function cleanPassed(
+  g: Graph,
+  order: string[],
+  passed: Iterable<string>,
+  grades: Record<string, Grade>,
+): Set<string> {
   const wanted = new Set(passed);
   const ok = new Set<string>();
   for (const v of order) {
-    if (wanted.has(v) && (g.prereqs.get(v) ?? []).every((p) => ok.has(p))) ok.add(v);
+    if (wanted.has(v) && (g.prereqs.get(v) ?? []).every((p) => prereqMet(p, ok, grades))) ok.add(v);
   }
   return ok;
 }
@@ -96,7 +101,7 @@ export function normalizePlan(cur: Curriculum, raw: Partial<PlanState> | null | 
   const courses = effectiveCourses(cur, choices, extras);
   const g = buildGraph(courses);
   const order = topoSort(g);
-  const passed = cleanPassed(g, order, raw?.passed ?? []);
+  const passed = cleanPassed(g, order, raw?.passed ?? [], raw?.grades ?? {});
 
   const place = defaultPlace(courses);
   for (const c of courses) {
@@ -123,6 +128,8 @@ export interface PlanModel {
   graph: Graph;
   order: string[];
   passed: Set<string>;
+  /** prereq ที่ยังบังคับลำดับเทอม: ไม่รวมตัวที่ได้ F เพราะลงซ้ำพร้อมหรือหลังวิชาที่ต่อจากมันได้ */
+  termPrereqs: Graph["prereqs"];
   conflicts: [string, string][];
   course(id: string): Course;
   codeOf(id: string): string;
@@ -148,7 +155,11 @@ export function createModel(curriculum: Curriculum, state: PlanState): PlanModel
     return state.choices[id]?.code ?? c.code ?? c.id;
   };
   const nameOf = (id: string) => state.choices[id]?.name ?? course(id).name;
-  const missingPrereqs = (id: string) => (graph.prereqs.get(id) ?? []).filter((p) => !passed.has(p));
+  const missingPrereqs = (id: string) =>
+    (graph.prereqs.get(id) ?? []).filter((p) => !prereqMet(p, passed, state.grades));
+  const termPrereqs = new Map(
+    [...graph.prereqs].map(([id, pres]) => [id, pres.filter((p) => state.grades[p] !== "F")]),
+  );
   return {
     curriculum,
     state,
@@ -156,7 +167,8 @@ export function createModel(curriculum: Curriculum, state: PlanState): PlanModel
     graph,
     order: topoSort(graph),
     passed,
-    conflicts: findConflicts(graph.prereqs, state.place),
+    termPrereqs,
+    conflicts: findConflicts(termPrereqs, state.place),
     course,
     codeOf,
     nameOf,

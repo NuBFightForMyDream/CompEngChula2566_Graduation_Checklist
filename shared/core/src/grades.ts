@@ -15,6 +15,9 @@ export const GRADE_POINTS: Partial<Record<Grade, number>> = {
 };
 export const GRADES: Grade[] = ["A", "B+", "B", "C+", "C", "D+", "D", "F", "S", "U", "W"];
 export const PASSING = new Set<Grade>(["A", "B+", "B", "C+", "C", "D+", "D", "S"]);
+/** วิชาบังคับก่อนที่ได้ F ถือว่าเรียนแล้ว ลงวิชาที่ต่อจากนั้นได้ (ตัวที่ F ยังไม่ได้หน่วยกิต ต้องลงซ้ำ) ส่วน U / W ยังล็อก */
+export const prereqMet = (id: string, passed: ReadonlySet<string>, grades: Record<string, Grade>) =>
+  passed.has(id) || grades[id] === "F";
 export const isGrade = (g: unknown): g is Grade => GRADES.includes(g as Grade);
 
 /** GPA = Σ(แต้มเกรด × หน่วยกิต) / Σหน่วยกิต เฉพาะวิชาที่มีเกรด A–F */

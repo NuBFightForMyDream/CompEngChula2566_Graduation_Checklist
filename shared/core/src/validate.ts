@@ -1,7 +1,7 @@
 // ตรวจแผนฝั่ง server: หน้าเว็บตรวจเพื่อให้ตอบสนองทันที แต่ผู้ใช้ส่งข้อมูลอะไรมาก็ได้ server จึงต้องตรวจเองด้วย
 // ลำดับเทอมที่ผิดไม่นับเป็นปัญหา เพราะผู้ใช้ปิดการเลื่อนอัตโนมัติ แล้วเก็บไว้แก้เองได้
 
-import { isGrade, PASSING } from "./grades.ts";
+import { isGrade, PASSING, prereqMet } from "./grades.ts";
 import { buildGraph, isSem, offeredIn } from "./graph.ts";
 import { effectiveCourses, extraCategories, optionOf } from "./model.ts";
 import type { Curriculum, PlanState } from "./types.ts";
@@ -70,7 +70,7 @@ export function validatePlan(cur: Curriculum, state: PlanState): PlanProblem[] {
   }
   for (const id of passed) {
     if (!g.courses.has(id)) add("UNKNOWN_COURSE", id);
-    else if ((g.prereqs.get(id) ?? []).some((p) => !passed.has(p))) add("PREREQ_NOT_PASSED", id);
+    else if ((g.prereqs.get(id) ?? []).some((p) => !prereqMet(p, passed, state.grades))) add("PREREQ_NOT_PASSED", id);
   }
   for (const [id, grade] of Object.entries(state.grades)) {
     if (!g.courses.has(id)) add("UNKNOWN_COURSE", id);

@@ -67,7 +67,7 @@ function CardFace({ m, course }: Pick<FaceProps, "m" | "course">) {
         data-status={status}
         aria-label={`${status === "passed" ? "ยกเลิกผ่าน" : "ติ๊กว่าผ่าน"} ${m.label(id)}`}
         aria-pressed={status === "passed"}
-        title={status === "locked" ? "ต้องผ่านวิชาบังคับก่อนก่อน" : grade ? `เกรด ${grade}` : undefined}
+        title={status === "locked" ? "ต้องผ่านหรือได้ F ในวิชาบังคับก่อนก่อน" : grade ? `เกรด ${grade}` : undefined}
         onClick={() => usePlan.getState().dispatch((model) => togglePassed(model, id))}
       />
     </>

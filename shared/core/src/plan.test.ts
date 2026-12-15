@@ -90,13 +90,51 @@ describe("setGrade", () => {
     expect(state.passed).toEqual([]);
   });
 
-  it("a failing grade unpasses dependents but keeps its own grade", () => {
+  it("a U or W unpasses dependents but keeps its own grade", () => {
+    for (const grade of ["U", "W"] as const) {
+      let s = togglePassed(fresh(), "2110101").state;
+      s = togglePassed(model(s), "2110211").state;
+      const res = setGrade(model(s), "2110101", grade);
+      expect(res.outcome).toMatchObject({ type: "gradeSet", cascade: ["2110211"] });
+      expect(res.state.grades).toEqual({ "2110101": grade });
+      expect(res.state.passed).toEqual([]);
+    }
+  });
+
+  it("an F gives no credit but unlocks the courses after it", () => {
+    const m = model(setGrade(fresh(), "2110101", "F").state);
+    expect(m.statusOf("2110101")).toBe("available");
+    expect(m.statusOf("2110211")).toBe("available");
+    expect(creditSummary(m).earned).toBe(0);
+    const s = setGrade(m, "2110211", "B").state;
+    expect(s.passed).toEqual(["2110211"]);
+    expect(normalizePlan(cur, s)).toEqual(s);
+  });
+
+  it("an F keeps dependents passed, and clearing it locks them again", () => {
     let s = togglePassed(fresh(), "2110101").state;
-    s = togglePassed(model(s), "2110211").state;
-    const res = setGrade(model(s), "2110101", "F");
-    expect(res.outcome).toMatchObject({ type: "gradeSet", cascade: ["2110211"] });
-    expect(res.state.grades).toEqual({ "2110101": "F" });
-    expect(res.state.passed).toEqual([]);
+    s = setGrade(model(s), "2110211", "A").state;
+    const failed = setGrade(model(s), "2110101", "F");
+    expect(failed.outcome).toMatchObject({ type: "gradeSet", cascade: [] });
+    expect(failed.state.passed).toEqual(["2110211"]);
+    const cleared = setGrade(model(failed.state), "2110101", null);
+    expect(cleared.outcome).toMatchObject({ type: "gradeSet", cascade: ["2110211"] });
+    expect(cleared.state.passed).toEqual([]);
+    expect(cleared.state.grades).toEqual({});
+  });
+
+  it("a failed course can be retaken later without moving its dependents", () => {
+    const s = setGrade(fresh(), "2110101", "F").state;
+    const before = s.place["2110211"];
+    const res = moveCourse(model(s), "2110101", "3/1", auto);
+    expect(res.state.place["2110211"]).toBe(before);
+    expect(model(res.state).conflicts).toEqual([]);
+  });
+
+  it("the remaining plan still includes the failed course", () => {
+    const planned = remainingPlan(model(setGrade(fresh(), "2110101", "F").state)).flatMap((t) => t.term);
+    expect(planned).toHaveLength(cur.courses.length);
+    expect(planned).toContain("2110101");
   });
 
   it("ticking after a failing grade clears it", () => {
@@ -116,6 +154,12 @@ describe("importGrades", () => {
     const r = importGrades(fresh(), "9999999 A\n2110211 A");
     expect(r.unknown).toEqual(["9999999"]);
     expect(r.failed).toEqual(["2110211"]);
+  });
+
+  it("accepts a course whose prereq is an F in the same paste", () => {
+    const r = importGrades(fresh(), "2110211 C\n2110101 F");
+    expect(r.failed).toEqual([]);
+    expect(r.state.passed).toEqual(["2110211"]);
   });
 });
 

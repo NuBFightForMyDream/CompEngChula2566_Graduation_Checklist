@@ -51,6 +51,19 @@ test("a locked course explains what is missing", async ({ page }) => {
   await expect(card(page, "2110211")).not.toHaveClass(/passed/);
 });
 
+test("an F still unlocks the next course", async ({ page }) => {
+  await openCard(page, "2110101");
+  await page.getByTestId("drawer").getByRole("button", { name: "F", exact: true }).click();
+  await expect(card(page, "2110101")).not.toHaveClass(/passed/);
+  await expect(card(page, "2110211")).not.toHaveClass(/locked/);
+  await page.keyboard.press("Escape");
+  await tick(page, "2110211").click();
+  await expect(card(page, "2110211")).toHaveClass(/passed/);
+  await page.reload();
+  await expect(card(page, "2110211")).toHaveClass(/passed/);
+  await expect(page.getByTestId("total-credits")).toContainText("3");
+});
+
 test("undo reverses a change", async ({ page }) => {
   await tick(page, "2110101").click();
   await page.getByRole("button", { name: "เลิกทำ", exact: true }).first().click();

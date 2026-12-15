@@ -128,7 +128,9 @@ export function CourseDrawer() {
               </button>
             )}
           </fieldset>
-          {status === "locked" && <p className="muted small">ยังล็อกอยู่ ใส่ได้เฉพาะ F / U / W จนกว่าจะผ่านวิชาบังคับก่อน</p>}
+          {status === "locked" && (
+            <p className="muted small">ยังล็อกอยู่ ใส่ได้เฉพาะ F / U / W จนกว่าจะผ่านหรือได้ F ในวิชาบังคับก่อน</p>
+          )}
         </section>
 
         <section>
@@ -172,7 +174,7 @@ export function CourseDrawer() {
         </section>
 
         <section>
-          <h3>ต้องผ่านก่อน</h3>
+          <h3>ต้องผ่านก่อน (ได้ F ก็ลงต่อได้)</h3>
           <CourseLinks ids={pre} empty="ไม่มีวิชาบังคับก่อน" />
         </section>
         <section>
