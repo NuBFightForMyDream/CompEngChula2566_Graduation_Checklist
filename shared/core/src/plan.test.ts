@@ -13,7 +13,7 @@ import {
 } from "./actions.ts";
 import { prereqChain } from "./graph.ts";
 import { createModel, emptyPlan, extraCategories, hasProgress, normalizePlan, samePlan } from "./model.ts";
-import { availableCourses, creditSummary, gpax, remainingPlan } from "./summary.ts";
+import { availableCourses, courseList, creditSummary, gpax, remainingPlan } from "./summary.ts";
 import type { Choice, Curriculum, PlanState } from "./types.ts";
 
 const cur = data as unknown as Curriculum;
@@ -324,5 +324,20 @@ describe("hasProgress and samePlan", () => {
     const reordered = { ...a, place: Object.fromEntries(Object.entries(a.place).reverse()) };
     expect(samePlan(a, reordered)).toBe(true);
     expect(samePlan(a, emptyPlan(cur))).toBe(false);
+  });
+});
+
+describe("the course list in the downloaded data", () => {
+  it("shows real course codes for chosen slots and added courses", () => {
+    let s = setChoice(fresh(), "FREE-1", optionChoice("free", "2109101"), auto).state;
+    const extra = { id: "X-84df583c", code: "2102203", name: "PROB STAT EE", credits: 3, category: "free" };
+    s = addExtra(model(s), { ...extra, semester: "2/1" }).state;
+    s = setGrade(model(s), "FREE-1", "B").state;
+    s = setGrade(model(s), "X-84df583c", "D+").state;
+
+    const list = courseList(model(s));
+    expect(list).toHaveLength(cur.courses.length + 1);
+    expect(list.find((c) => c.id === "FREE-1")).toMatchObject({ code: "2109101", grade: "B", passed: true });
+    expect(list.find((c) => c.id === "X-84df583c")).toEqual({ ...extra, term: "2/1", grade: "D+", passed: true });
   });
 });

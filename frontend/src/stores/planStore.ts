@@ -11,6 +11,7 @@ import {
 import {
   type ActionResult,
   type Curriculum,
+  courseList,
   createModel,
   emptyPlan,
   hasProgress,
@@ -392,7 +393,19 @@ export const usePlan = create<PlanStore>((set, get) => {
 
     async exportAccount() {
       const { user } = get();
-      return cloud && user ? cloud.exportMyData(user) : null;
+      if (!cloud || !user) return null;
+      const data = await cloud.exportMyData(user);
+      const plans = await Promise.all(
+        data.plans.map(async ({ curriculumId, ...plan }) => {
+          // แผนที่อ่านไม่ได้ เช่น หลักสูตรที่เลิกใช้แล้ว ยังต้องดาวน์โหลดข้อมูลดิบได้
+          const courses = await curriculumSource
+            .curriculum(curriculumId)
+            .then((cur) => courseList(createModel(cur, normalizePlan(cur, plan.state))))
+            .catch(() => null);
+          return { curriculumId, courses, ...plan };
+        }),
+      );
+      return { ...data, plans };
     },
   };
 });
