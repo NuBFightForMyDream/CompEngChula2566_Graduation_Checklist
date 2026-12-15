@@ -10,7 +10,7 @@
     "sci":      { "label": "Basic Math - Science",            "required": 21, "color": "#a3121c" },
     "engfund":  { "label": "Basic Engineering",              "required": 11, "color": "#c86ee6" },
     "core":     { "label": "Fundamental Courses",            "required": 40, "color": "#9a2be2" },
-    "approved":       { "label": "CP Approved Elective (7 Choose 2)", "required": 6,  "color": "#4b7d16" },
+    "approved":       { "label": "CP Approved Elective (7 Choose 2)", "required": 6,  "color": "#0b4d2c" },
     "21st":      { "label": "21st Century",                    "required": 6,  "color": "#0d3c96" },
     "elective": { "label": "CP Elective",                    "required": 18, "color": "#6cbf2d" },
     "free":     { "label": "Free Elective",                 "required": 6,  "color": "#111111" }
