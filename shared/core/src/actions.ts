@@ -1,9 +1,10 @@
 // การเปลี่ยนแผนทุกแบบ เป็นฟังก์ชันล้วน: รับ model คืน state ใหม่พร้อมผลลัพธ์
 // ไม่มีข้อความภาษาไทยในชั้นนี้ หน้าเว็บเป็นคนแปลงผลลัพธ์เป็นข้อความเอง
 
-import { PASSING, parseGradeTokens } from "./grades.ts";
+import { PASSING, parseGradeTokens, prereqMet } from "./grades.ts";
 import { affected, offeredIn, SEMS, type ShiftResult, semIdx, shiftDependents } from "./graph.ts";
 import {
+  cleanPassed,
   createModel,
   defaultPlace,
   defaultSemOf,
@@ -51,7 +52,7 @@ export function moveCourse(m: PlanModel, id: string, sem: Sem, opts: { autoShift
   let moved: ShiftResult["moved"] = [];
   let stuck: string[] = [];
   if (opts.autoShift) {
-    const res = shiftDependents(m.order, m.graph.prereqs, place, affected(m.graph.unlocks, id), m.graph.courses);
+    const res = shiftDependents(m.order, m.termPrereqs, place, affected(m.graph.unlocks, id), m.graph.courses);
     place = res.place;
     moved = res.moved;
     stuck = res.stuck;
@@ -59,14 +60,17 @@ export function moveCourse(m: PlanModel, id: string, sem: Sem, opts: { autoShift
   return { state: { ...state, place, extras }, outcome: { type: "moved", id, sem, moved, stuck } };
 }
 
-/** ยกเลิกผ่านวิชานี้และวิชาที่ต่อจากนี้ พร้อมลบเกรดผ่านของวิชาเหล่านั้น */
-function unpass(m: PlanModel, passed: Set<string>, grades: Record<string, Grade>, id: string): string[] {
-  const cascade = [...affected(m.graph.unlocks, id)].filter((x) => passed.has(x));
-  for (const x of [id, ...cascade]) {
-    passed.delete(x);
-    const grade = grades[x];
-    if (grade && PASSING.has(grade)) delete grades[x];
-  }
+function dropPass(passed: Set<string>, grades: Record<string, Grade>, id: string) {
+  passed.delete(id);
+  const grade = grades[id];
+  if (grade && PASSING.has(grade)) delete grades[id];
+}
+
+/** ยกเลิกผ่านทุกวิชาที่ prereq ไม่ครบแล้ว พร้อมลบเกรดผ่านของวิชาเหล่านั้น */
+function cascadeUnpass(m: PlanModel, passed: Set<string>, grades: Record<string, Grade>): string[] {
+  const ok = cleanPassed(m.graph, m.order, passed, grades);
+  const cascade = m.order.filter((x) => passed.has(x) && !ok.has(x));
+  for (const x of cascade) dropPass(passed, grades, x);
   return cascade;
 }
 
@@ -74,7 +78,8 @@ export function togglePassed(m: PlanModel, id: string): ActionResult {
   const passed = new Set(m.passed);
   const grades = { ...m.state.grades };
   if (passed.has(id)) {
-    const cascade = unpass(m, passed, grades, id);
+    dropPass(passed, grades, id);
+    const cascade = cascadeUnpass(m, passed, grades);
     return { state: { ...m.state, passed: [...passed], grades }, outcome: { type: "unpassed", id, cascade } };
   }
   const missing = m.missingPrereqs(id);
@@ -88,19 +93,20 @@ export function togglePassed(m: PlanModel, id: string): ActionResult {
 
 function applyGrade(m: PlanModel, passed: Set<string>, grades: Record<string, Grade>, id: string, grade: Grade | null) {
   if (!grade) {
+    // ล้าง F แล้ววิชาที่ต่อจากตัวนี้อาจกลับไปล็อก
     delete grades[id];
-    return { missing: [], cascade: [] };
+    return { missing: [], cascade: cascadeUnpass(m, passed, grades) };
   }
   if (PASSING.has(grade)) {
-    const missing = (m.graph.prereqs.get(id) ?? []).filter((p) => !passed.has(p));
+    const missing = (m.graph.prereqs.get(id) ?? []).filter((p) => !prereqMet(p, passed, grades));
     if (missing.length) return { missing, cascade: [] };
     grades[id] = grade;
     passed.add(id);
     return { missing: [], cascade: [] };
   }
-  const cascade = passed.has(id) ? unpass(m, passed, grades, id) : [];
+  passed.delete(id);
   grades[id] = grade;
-  return { missing: [], cascade };
+  return { missing: [], cascade: cascadeUnpass(m, passed, grades) };
 }
 
 export function setGrade(m: PlanModel, id: string, grade: Grade | null): ActionResult {
@@ -132,7 +138,7 @@ export function importGrades(m: PlanModel, text: string): GradeImportResult {
     if (id) wanted.set(id, grade);
     else if (/^\d{7}$/.test(code)) unknown.push(code);
   }
-  // ใส่ตาม topological order เพื่อให้ prereq ผ่านก่อนวิชาที่ต่อจากมัน
+  // ใส่ตาม topological order เพื่อให้ prereq ถูกใส่ก่อนวิชาที่ต่อจากมัน
   const passed = new Set(m.passed);
   const grades = { ...m.state.grades };
   const failed: string[] = [];
@@ -147,7 +153,7 @@ export function importGrades(m: PlanModel, text: string): GradeImportResult {
 }
 
 export function shiftCourses(m: PlanModel, only: Set<string> | null): ActionResult {
-  const res = shiftDependents(m.order, m.graph.prereqs, m.state.place, only, m.graph.courses);
+  const res = shiftDependents(m.order, m.termPrereqs, m.state.place, only, m.graph.courses);
   return { state: { ...m.state, place: res.place }, outcome: { type: "shifted", moved: res.moved, stuck: res.stuck } };
 }
 
@@ -223,7 +229,7 @@ export function setChoice(
   let stuck: string[] = [];
   if (opts.autoShift) {
     const only = new Set([slotId, ...affected(next.graph.unlocks, slotId)]);
-    const res = shiftDependents(next.order, next.graph.prereqs, place, only, next.graph.courses);
+    const res = shiftDependents(next.order, next.termPrereqs, place, only, next.graph.courses);
     place = res.place;
     moved = res.moved;
     stuck = res.stuck;

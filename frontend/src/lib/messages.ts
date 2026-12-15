@@ -54,7 +54,7 @@ export function describeOutcome(m: PlanModel, o: Outcome): ToastText | null {
       };
     case "prereqMissing":
       return {
-        text: `${o.grade ? `ใส่เกรด ${o.grade} ให้` : "ติ๊กผ่าน"} ${m.label(o.id)} ไม่ได้ ต้องผ่าน ${names(m, o.missing)} ก่อน`,
+        text: `${o.grade ? `ใส่เกรด ${o.grade} ให้` : "ติ๊กผ่าน"} ${m.label(o.id)} ไม่ได้ ต้องผ่าน ${names(m, o.missing)} ก่อน (ได้ F ก็ลงต่อได้)`,
         bad: true,
       };
     case "passed":
@@ -76,7 +76,7 @@ export function describeOutcome(m: PlanModel, o: Outcome): ToastText | null {
     case "choiceSet": {
       const parts = [`บันทึกวิชาสำหรับช่องนี้แล้ว`];
       if (o.relocatedTo) parts.push(`ย้ายไป${semName(o.relocatedTo)} เพราะ${offeredText(m.course(o.id).offered)}`);
-      if (o.unpassed) parts.push("ยกเลิกการผ่าน เพราะยังไม่ผ่านวิชาบังคับก่อนของวิชาที่เลือก");
+      if (o.unpassed) parts.push("ยกเลิกการผ่าน เพราะวิชาบังคับก่อนของวิชาที่เลือกยังไม่ผ่านและไม่ได้ F");
       const extra = shiftText(m, o.moved, o.stuck);
       if (extra) parts.push(extra);
       return { text: parts.join(" · "), bad: o.stuck.length > 0 };

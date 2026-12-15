@@ -35,6 +35,13 @@ describe("validatePlan accepts", () => {
   });
 });
 
+describe("validatePlan and prerequisites graded F", () => {
+  it("accepts F but not W", () => {
+    expect(codes({ ...base(), passed: ["2110211"], grades: { "2110101": "F" } })).toEqual([]);
+    expect(codes({ ...base(), passed: ["2110211"], grades: { "2110101": "W" } })).toEqual(["PREREQ_NOT_PASSED"]);
+  });
+});
+
 describe("validatePlan rejects", () => {
   it("a course passed without its prereq", () => {
     expect(codes({ ...base(), passed: ["2110211"] })).toEqual(["PREREQ_NOT_PASSED"]);

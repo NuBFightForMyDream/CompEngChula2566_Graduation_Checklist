@@ -84,7 +84,15 @@ export const termGpa = (m: PlanModel, sem: Sem) =>
 export const availableCourses = (m: PlanModel) => m.courses.filter((c) => m.statusOf(c.id) === "available");
 
 export const remainingPlan = (m: PlanModel) =>
-  planRemaining(m.graph, m.order, m.passed, m.state.place, m.curriculum.maxCreditsPerSemester, m.creditsOf);
+  planRemaining(
+    m.graph,
+    m.order,
+    m.passed,
+    m.state.place,
+    m.curriculum.maxCreditsPerSemester,
+    m.creditsOf,
+    m.state.grades,
+  );
 
 /** จบภายในปีการศึกษาที่ 4 (รวมภาคฤดูร้อนของปี 4) ถือว่าจบใน 4 ปี */
 const ON_TIME_YEARS = 4;

@@ -170,12 +170,12 @@ index.html          Legacy GitHub Pages page that helps old users export their d
 
 ## Rules the planner enforces
 
-- **Prerequisites:** you can't mark a course as passed before its prerequisites, and each prerequisite must be planned in an earlier term.
+- **Prerequisites:** you can't mark a course as passed until each prerequisite is passed or graded F, and each prerequisite must be planned in an earlier term. A course graded F earns no credit, but it unlocks the courses after it and can be retaken in any term it is offered.
 - **Offered terms:** a course may move to another year but never into a term in which it isn't offered.
 - **Auto-shift:** moving a course pushes the courses that depend on it later. You can turn this off in Settings.
 - **Elective slots:** a chosen course brings its own prerequisites and offered terms, and the same course can't fill two slots.
 - **Grades:**
   - A–D and S count as passed; F, U and W do not.
-  - Failing a course also un-passes everything that depends on it.
+  - Un-passing a course, or grading it U or W, also un-passes everything that depends on it. F does not.
   - GPA uses only A–F grades and is truncated, not rounded, to 2 decimals.
 - **Honours history:** the app stores only your latest grade for each course. If you failed a course and retook it, check the honours requirement yourself.
