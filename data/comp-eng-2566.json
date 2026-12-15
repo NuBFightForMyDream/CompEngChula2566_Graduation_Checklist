@@ -67,6 +67,7 @@
         { "id": "2110511",      "code": "2110511", "name": "GAME PROGRAMMING", "credits": 3 , "prereq": [] , "offered": ["2"]},
         { "id": "2110512",      "code": "2110512", "name": "COMP ANIMATION", "credits": 3 , "prereq": [] , "offered": ["2"]},
         { "id": "2110514",      "code": "2110514", "name": "REALTIME COMP GRAPHICS", "credits": 3 , "prereq": [] , "offered": ["2"]},
+        { "id": "2110515",      "code": "2110515", "name": "INTRO QUANTUM COMPUTING", "credits": 3 , "prereq": [] , "offered": ["2"]},
         { "id": "2110524",      "code": "2110524", "name": "CLOUD COMPUTING TECH", "credits": 3 , "prereq": [] , "offered": ["2"]},
         { "id": "2110555",      "code": "2110555", "name": "SOFTWARE MACHINE LEARNING", "credits": 3 , "prereq": [] , "offered": ["2"]},
         { "id": "2110571",      "code": "2110571", "name": "NEURAL NETWORK", "credits": 3 , "prereq": [] , "offered": ["2"]},

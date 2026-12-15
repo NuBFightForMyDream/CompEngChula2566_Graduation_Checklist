@@ -52,6 +52,26 @@ export function creditsInSem(m: PlanModel, sem: Sem) {
 export const finishSem = (m: PlanModel) =>
   ALL_TERMS.filter((s) => m.courses.some((c) => m.state.place[c.id] === s)).at(-1) ?? null;
 
+/**
+ * รายการวิชาที่คนอ่านได้ เรียงตามเทอม สำหรับไฟล์ที่ผู้ใช้ดาวน์โหลด
+ * ใน PlanState เกรดและเทอมผูกกับ id ภายใน เช่น "FREE-1" หรือ "X-84df583c" ซึ่งไม่ใช่รหัสวิชา
+ */
+export const courseList = (m: PlanModel) =>
+  ALL_TERMS.flatMap((term) =>
+    m.courses
+      .filter((c) => m.state.place[c.id] === term)
+      .map((c) => ({
+        code: m.codeOf(c.id),
+        name: m.nameOf(c.id),
+        credits: m.creditsOf(c.id),
+        category: c.category,
+        term,
+        passed: m.passed.has(c.id),
+        grade: m.state.grades[c.id] ?? null,
+        id: c.id,
+      })),
+  );
+
 export const gpax = (m: PlanModel) => gpaOf(Object.keys(m.state.grades), m.state.grades, m.creditsOf);
 
 export const termGpa = (m: PlanModel, sem: Sem) =>
